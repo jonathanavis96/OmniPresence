@@ -85,6 +85,12 @@ public:
     /// can derive a friendly main line when seeding a rule from a captured window.
     [[nodiscard]] static PresencePayload genericPresence(const WindowInfo& window);
 
+    /// Windows shell hosts, dialog brokers, crash reporters, installers and
+    /// updaters (docs/icon-backlog.md, "Should be suppressed"). Focusing one is
+    /// never an activity, so the caller keeps the current presence instead of
+    /// publishing a generic "WerFault — Active".
+    [[nodiscard]] static bool isSystemNoise(const QString& processName);
+
 private:
     /// Try to match rules at a given specificity level.
     /// Returns the first matching rule or nullopt.

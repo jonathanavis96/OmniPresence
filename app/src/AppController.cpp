@@ -305,6 +305,9 @@ QString AppController::lastUpdateTime() const {
 // ── Slots ─────────────────────────────────────────────────────────────────────
 
 void AppController::onActiveWindowChanged(const OmniPresence::WindowInfo& info) {
+    // A crash dialog, the Start menu or an installer taking focus is not an
+    // activity: keep showing what was there before.
+    if (RuleEngine::isSystemNoise(info.processName)) return;
     m_currentWindow = info;
     emit windowChanged();
     evaluateAndPublish();
