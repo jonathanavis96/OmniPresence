@@ -236,7 +236,7 @@ ConfigStore::ConfigStore(QObject* parent)
 
 QString ConfigStore::resolveConfigPath() {
 #ifdef _WIN32
-    // %APPDATA%\OmniPresence\config.json
+    // %APPDATA%\OmniPresence\OmniPresence\config.json (organisation + application name)
     const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return QDir(appData).filePath(QStringLiteral("config.json"));
 #else

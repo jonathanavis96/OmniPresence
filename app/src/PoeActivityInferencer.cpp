@@ -90,52 +90,61 @@ void PoeActivityInferencer::onAfk(bool on)      { m_context.afk     = on;     }
 void PoeActivityInferencer::onFocus(bool gained){ m_context.focused = gained; }
 
 void PoeActivityInferencer::processLine(const QString& line) {
-    // Privacy boundary: the log carries whispers and public chat verbatim
-    // ("@From <name> Sender: text" / "@To Receiver: text"). Bail before any
-    // pattern below gets a chance to false-positive on player-controlled
-    // text — chat is never parsed, stored, forwarded, or logged.
-    if (line.contains(QLatin1String("@From ")) || line.contains(QLatin1String("@To "))) {
-        return;
-    }
+    // Privacy boundary: the log carries chat verbatim, and chat text is
+    // player-controlled. Every line is "<date> <time> <ms> <hash> [<LEVEL>
+    // Client <pid>] <body>", and only two body shapes are trusted:
+    //   ": <message>"   a system message (empty sender), and
+    //   "[WINDOW] ..."  a focus event.
+    // Chat bodies always start with a sender ("Name: ", "#Name: ", "$", "%",
+    // "&", "@From ", "@To "), so a chat line can never reach the matchers
+    // below — not even one whose text reads "You have entered X." Chat is
+    // never parsed, stored, forwarded, or logged.
+    static const QRegularExpression kHeader(QStringLiteral(
+        "^\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+ \\S+ (?:\\[[A-Z]+ Client \\d+\\] )?(.*)$"));
+    const QRegularExpressionMatch header = kHeader.match(line);
+    if (!header.hasMatch()) return;
+    const QString body = header.captured(1).trimmed();   // drop a trailing \r
 
-    if (line.contains(QLatin1String("LOG FILE OPENING"))) {
+    if (body == QLatin1String("***** LOG FILE OPENING *****")) {
         resetSession();
         return;
     }
-
-    static const QRegularExpression kZone(
-        QStringLiteral(": You have entered (.+)\\.\\s*$"));
-    static const QRegularExpression kLevel(
-        QStringLiteral(": (.+?) \\((.+?)\\) is now level (\\d+)"));
-    static const QRegularExpression kDeath(
-        QStringLiteral(": (.+?) has been slain\\.\\s*$"));
-    static const QRegularExpression kAfk(
-        QStringLiteral(": AFK mode is now (ON|OFF)\\.\\s*$"));
-
-    QRegularExpressionMatch m;
-
-    if ((m = kZone.match(line)).hasMatch()) {
-        onZoneEntered(m.captured(1).trimmed());
-        return;
-    }
-    if ((m = kLevel.match(line)).hasMatch()) {
-        onLevelUp(m.captured(1).trimmed(), m.captured(2).trimmed(), m.captured(3).toInt());
-        return;
-    }
-    if ((m = kDeath.match(line)).hasMatch()) {
-        onDeath(m.captured(1).trimmed());
-        return;
-    }
-    if ((m = kAfk.match(line)).hasMatch()) {
-        onAfk(m.captured(1) == QLatin1String("ON"));
-        return;
-    }
-    if (line.contains(QLatin1String("[WINDOW] Gained focus"))) {
+    if (body == QLatin1String("[WINDOW] Gained focus")) {
         onFocus(true);
         return;
     }
-    if (line.contains(QLatin1String("[WINDOW] Lost focus"))) {
+    if (body == QLatin1String("[WINDOW] Lost focus")) {
         onFocus(false);
+        return;
+    }
+    if (!body.startsWith(QLatin1String(": "))) return;   // chat or untracked
+    const QString msg = body.mid(2);
+
+    static const QRegularExpression kZone(
+        QStringLiteral("^You have entered (.+)\\.\\s*$"));
+    static const QRegularExpression kLevel(
+        QStringLiteral("^(.+?) \\((.+?)\\) is now level (\\d+)\\s*$"));
+    static const QRegularExpression kDeath(
+        QStringLiteral("^(.+?) has been slain\\.\\s*$"));
+    static const QRegularExpression kAfk(
+        QStringLiteral("^AFK mode is now (ON|OFF)\\.\\s*$"));
+
+    QRegularExpressionMatch m;
+
+    if ((m = kZone.match(msg)).hasMatch()) {
+        onZoneEntered(m.captured(1).trimmed());
+        return;
+    }
+    if ((m = kLevel.match(msg)).hasMatch()) {
+        onLevelUp(m.captured(1).trimmed(), m.captured(2).trimmed(), m.captured(3).toInt());
+        return;
+    }
+    if ((m = kDeath.match(msg)).hasMatch()) {
+        onDeath(m.captured(1).trimmed());
+        return;
+    }
+    if ((m = kAfk.match(msg)).hasMatch()) {
+        onAfk(m.captured(1) == QLatin1String("ON"));
         return;
     }
     // "[SCENE] Set Source [...]" (duplicate zone signal, cross-check only),

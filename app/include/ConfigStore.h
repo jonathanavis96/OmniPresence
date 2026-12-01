@@ -1,7 +1,7 @@
 // ConfigStore.h — Load/save configuration (rules + settings) to JSON.
 //
 // Config path resolution:
-//   Windows:     %APPDATA%/OmniPresence/config.json
+//   Windows:     %APPDATA%/OmniPresence/OmniPresence/config.json  (org + app name)
 //   Other/dev:   config/omnipresence.json  (relative to working directory)
 #pragma once
 

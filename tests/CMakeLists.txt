@@ -68,6 +68,7 @@ add_executable(test_config_assets
 )
 target_include_directories(test_config_assets PRIVATE ${CMAKE_SOURCE_DIR}/app/include)
 target_link_libraries(test_config_assets PRIVATE Qt6::Test Qt6::Core Qt6::Gui)
+target_compile_definitions(test_config_assets PRIVATE OMNI_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME test_config_assets COMMAND test_config_assets)
 omni_make_test_selfcontained(test_config_assets)
 

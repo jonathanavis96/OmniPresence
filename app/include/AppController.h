@@ -188,14 +188,6 @@ public:
     Q_INVOKABLE void         saveRules();
     /// Build a draft rule from the captured window; returns its new index (-1 if none).
     Q_INVOKABLE int          seedRuleFromCapture();
-    /// Import a local image as the rule's art, persist, open the portal for upload.
-    /// Returns the assigned art key ("" on failure).
-    Q_INVOKABLE QString      importPhoto(int ruleIndex, const QString& fileUrl);
-    /// Generate a monogram tile for the rule (key = slug of its name), set it as
-    /// the rule's art, persist, and open the portal for upload. "" on failure.
-    Q_INVOKABLE QString      generateArt(int ruleIndex, const QString& monogram, const QString& accentHex);
-    /// Art keys available to pick from (bundled defaults + user-added photos).
-    Q_INVOKABLE QStringList  artKeys() const;
     /// Preview source (URL/"file://"/"qrc:") for an art key or icon URL (thumbnails).
     Q_INVOKABLE QString      artSourceForKey(const QString& key) const { return sourceForKey(key); }
     /// Render a {{template}} against the current live context — for the rule
@@ -309,8 +301,6 @@ private:
     void logAppCoverage(const PresencePayload& payload);
 
     QString sourceForKey(const QString& key) const;
-    /// Persist a freshly-stored art key onto a rule, then open portal + reveal file.
-    QString finishArtImport(int ruleIndex, const QString& key, const QString& outPath);
 
     ArtStore m_artStore;
 

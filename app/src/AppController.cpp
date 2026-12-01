@@ -25,9 +25,6 @@
 #include <QUrl>
 #include <QUuid>
 #include <QDir>
-#include <QProcess>
-#include <QDesktopServices>
-#include <QColor>
 #include <QImage>
 #include "ArtStore.h"
 #include <QFile>
@@ -633,7 +630,7 @@ void AppController::connectDiscord() {
     if (appId.isEmpty()) {
         m_discordError = QStringLiteral(
             "No Discord application ID configured. Set \"discordApplicationId\" in "
-            "%APPDATA%\\OmniPresence\\config.json, then reload config.");
+            "%1, then reload config.").arg(QDir::toNativeSeparators(m_configStore->configFilePath()));
         emit discordStatusChanged();
         return;
     }
@@ -1168,14 +1165,6 @@ static QString readLogTail(const QString& fileName, int maxLines) {
 QString AppController::presenceEventsLog() const { return readLogTail(QStringLiteral("presence-events.log"), 300); }
 QString AppController::appCoverageLog()    const { return readLogTail(QStringLiteral("app-coverage.log"), 300); }
 
-QStringList AppController::artKeys() const {
-    // Bundled defaults that ship as qrc resources, plus any user-added photos.
-    QStringList keys{QStringLiteral("osrs"), QStringLiteral("code")};
-    for (const QString& k : m_configStore->assetKeys().keys())
-        if (!keys.contains(k)) keys.append(k);
-    return keys;
-}
-
 QString AppController::presenceLargeImageSource() const { return sourceForKey(m_currentPresence.largeImageKey); }
 QString AppController::presenceSmallImageSource() const { return sourceForKey(m_currentPresence.smallImageKey); }
 
@@ -1284,67 +1273,6 @@ int AppController::seedRuleFromCapture() {
     m_configStore->ruleSet().addRule(r);
     emit rulesChanged();
     return m_configStore->ruleSet().rules().size() - 1;
-}
-
-// ── Add photo (Task 9) ─────────────────────────────────────────────────────────
-
-QString AppController::importPhoto(int ruleIndex, const QString& fileUrl) {
-    const QString src = QUrl(fileUrl).toLocalFile();
-    if (src.isEmpty()) return {};
-
-    QString key = ArtStore::slugify(src);
-    const QString base = key;
-    int n = 1;
-    while (!m_artStore.localPathForKey(key).isEmpty())
-        key = base + QString::number(++n);
-
-    QString out, err;
-    if (!m_artStore.importImage(src, key, &out, &err)) {
-        m_discordError = err;
-        emit discordStatusChanged();
-        return {};
-    }
-
-    return finishArtImport(ruleIndex, key, out);
-}
-
-QString AppController::finishArtImport(int ruleIndex, const QString& key, const QString& outPath) {
-    updateRuleField(ruleIndex, QStringLiteral("largeImageKey"), key);
-    m_configStore->setAssetKey(key, key);
-    saveRules();
-
-    // Open the portal Art Assets page + reveal the normalized file. No Playwright:
-    // the user does the one drag-drop themselves.
-    const QString appId = m_configStore->settings().discordAppId;
-    if (!appId.isEmpty()) {
-        QDesktopServices::openUrl(QUrl(QStringLiteral(
-            "https://discord.com/developers/applications/%1/rich-presence/assets").arg(appId)));
-    }
-    QProcess::startDetached(QStringLiteral("explorer.exe"),
-        {QStringLiteral("/select,"), QDir::toNativeSeparators(outPath)});
-    return key;
-}
-
-QString AppController::generateArt(int ruleIndex, const QString& monogram, const QString& accentHex) {
-    const QList<Rule>& rules = m_configStore->ruleSet().rules();
-    if (ruleIndex < 0 || ruleIndex >= rules.size()) return {};
-
-    const QString name = rules[ruleIndex].name;
-    const QString key  = ArtStore::slugify(name.isEmpty() ? QStringLiteral("art") : name);
-    const QColor  accent = accentHex.isEmpty() ? QColor(QStringLiteral("#22d3ee"))
-                                               : QColor(accentHex);
-    const QString mono = monogram.isEmpty() ? name.left(2).toUpper() : monogram;
-
-    QDir().mkpath(m_artStore.artDir());
-    const QString out = QDir(m_artStore.artDir()).filePath(key + QStringLiteral(".png"));
-
-    QString err;
-    if (!ArtStore::renderMonogram(out, mono, accent, name, &err)) {
-        m_discordError = err;
-        emit discordStatusChanged();
-        return {};
-    }
-    return finishArtImport(ruleIndex, key, out);
 }
 
 } // namespace OmniPresence

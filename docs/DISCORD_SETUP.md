@@ -52,17 +52,22 @@ The key name you enter here is what you put in the `large_image_key` / `small_im
 
 ## 4. Record Your Application ID
 
-Open `config/omnipresence.example.json` (or create your `config/omnipresence.json`) and set:
+You only need this step for your **own** Discord application. Out of the box,
+OmniPresence uses its own application (`1517890711218028544`) whenever the config
+has no ID, an empty one, or the example's placeholder, so a new PC needs nothing
+more than a click on **Connect to Discord**.
+
+To use a different application, set it in the live config
+(`%APPDATA%\OmniPresence\OmniPresence\config.json`, or `config/omnipresence.json`
+in a dev run):
 
 ```json
 {
-  "discord": {
-    "application_id": "YOUR_APPLICATION_ID_HERE"
-  }
+  "discordApplicationId": "YOUR_APPLICATION_ID_HERE"
 }
 ```
 
-The Application ID is a large integer (e.g. `1234567890123456789`). Do not commit your real `config/omnipresence.json` — it is gitignored. Only `omnipresence.example.json` is committed.
+The Application ID is a large integer (e.g. `1234567890123456789`). Do not commit your real `config/omnipresence.json` — it is gitignored. Only `omnipresence.example.json` is committed; a release build copies it next to the exe, and the first run on a PC copies it into `%APPDATA%`.
 
 ---
 

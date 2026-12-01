@@ -75,6 +75,28 @@ private slots:
         QVERIFY(QFile::exists(path));
     }
 
+    // The example is what a new PC loads on first run, with no opt-in. It must
+    // never put a document, note, folder or terminal title in a Public rule:
+    // window.doctitle is the open file's name. (Spotify's window.title is the
+    // track, which is that rule's purpose.)
+    void shippedDefaultsAreTitleSafe() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        ConfigStore a;
+        a.setConfigPathForTest(tmp.filePath(QStringLiteral("appdata/config.json")));
+        a.setSeedPathForTest(QStringLiteral(OMNI_SOURCE_DIR "/config/omnipresence.example.json"));
+        QVERIFY(a.load());
+        QVERIFY(a.ruleSet().rules().size() > 10);
+        for (const Rule& r : a.ruleSet().rules()) {
+            if (r.privacyLevel != PrivacyLevel::Public) continue;
+            for (const QString& t : {r.activityNameTemplate, r.detailsTemplate, r.stateTemplate}) {
+                QVERIFY2(!t.contains(QLatin1String("window.doctitle")), qPrintable(r.name + ": " + t));
+                if (r.name != QLatin1String("Spotify"))
+                    QVERIFY2(!t.contains(QLatin1String("window.title")), qPrintable(r.name + ": " + t));
+            }
+        }
+    }
+
     // Phase 3 (Task 3.3): a fresh install (no config file yet) must still get
     // the shipped idle defaults — enabled=true, 120 s / 600 s thresholds, the
     // default labels, and the full raw.githubusercontent away icon URL.

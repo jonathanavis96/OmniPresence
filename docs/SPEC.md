@@ -163,7 +163,7 @@ Browser page titles are **never exposed by default**. Only the domain-level cate
 | Environment | Path |
 |---|---|
 | Development / portable | `config/omnipresence.json` (relative to working dir) |
-| Installed (Windows) | `%APPDATA%\OmniPresence\config.json` |
+| Installed (Windows) | `%APPDATA%\OmniPresence\OmniPresence\config.json` (Qt organisation + application folder; seeded on first run from the example shipped next to the exe) |
 
 - The file is human-readable JSON.
 - `config/omnipresence.example.json` is committed to the repo as a safe reference.
