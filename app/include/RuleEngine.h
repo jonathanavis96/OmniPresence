@@ -86,7 +86,8 @@ public:
     [[nodiscard]] static PresencePayload genericPresence(const WindowInfo& window);
 
     /// Windows shell hosts, dialog brokers, crash reporters, installers and
-    /// updaters (docs/icon-backlog.md, "Should be suppressed"). Focusing one is
+    /// updaters (docs/icon-backlog.md, "Should be suppressed"), plus the PowerToys
+    /// Mouse Without Borders helper. Focusing one is
     /// never an activity, so the caller keeps the current presence instead of
     /// publishing a generic "WerFault — Active".
     [[nodiscard]] static bool isSystemNoise(const QString& processName);
