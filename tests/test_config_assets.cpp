@@ -29,6 +29,52 @@ private slots:
         QCOMPARE(b.assetKeys().value(QStringLiteral("code")), QStringLiteral("Writing code"));
     }
 
+    // A new PC: no config file, no seed — Connect must still have an app ID.
+    void defaultAppIdOnFreshInstall() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        ConfigStore a;
+        a.setConfigPathForTest(tmp.filePath(QStringLiteral("none.json")));
+        a.setSeedPathForTest(QString());
+        QVERIFY(a.load());
+        QCOMPARE(a.settings().discordAppId, kDefaultDiscordAppId);
+    }
+
+    // The example file's placeholder (or an empty value) falls back to the default.
+    void placeholderAppIdFallsBackToDefault() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const QString path = tmp.filePath(QStringLiteral("p.json"));
+        for (const QByteArray& v : {QByteArray("\"YOUR_DISCORD_APP_ID_HERE\""), QByteArray("\"\"")}) {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write("{\"discordApplicationId\": " + v + ", \"rules\": []}");
+            f.close();
+            ConfigStore a;
+            a.setConfigPathForTest(path);
+            QVERIFY(a.load());
+            QCOMPARE(a.settings().discordAppId, kDefaultDiscordAppId);
+        }
+    }
+
+    // First run with a shipped seed: its contents load and are written out.
+    void seedsConfigOnFirstRun() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const QString seed = tmp.filePath(QStringLiteral("seed.json"));
+        const QString path = tmp.filePath(QStringLiteral("appdata/config.json"));
+        QFile f(seed);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("{\"discordApplicationId\": \"123456789\", \"rules\": []}");
+        f.close();
+        ConfigStore a;
+        a.setConfigPathForTest(path);
+        a.setSeedPathForTest(seed);
+        QVERIFY(a.load());
+        QCOMPARE(a.settings().discordAppId, QStringLiteral("123456789"));
+        QVERIFY(QFile::exists(path));
+    }
+
     // Phase 3 (Task 3.3): a fresh install (no config file yet) must still get
     // the shipped idle defaults — enabled=true, 120 s / 600 s thresholds, the
     // default labels, and the full raw.githubusercontent away icon URL.

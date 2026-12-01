@@ -632,7 +632,7 @@ void AppController::connectDiscord() {
     const QString appId = m_configStore->settings().discordAppId;
     if (appId.isEmpty()) {
         m_discordError = QStringLiteral(
-            "No Discord application ID configured. Set \"discordAppId\" in "
+            "No Discord application ID configured. Set \"discordApplicationId\" in "
             "%APPDATA%\\OmniPresence\\config.json, then reload config.");
         emit discordStatusChanged();
         return;

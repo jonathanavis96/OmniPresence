@@ -15,9 +15,14 @@
 
 namespace OmniPresence {
 
+/// OmniPresence's own Discord application (public client ID, not a secret).
+/// Used whenever the config holds no usable ID, so a fresh install can press
+/// "Connect to Discord" without editing any file.
+inline const QString kDefaultDiscordAppId = QStringLiteral("1517890711218028544");
+
 /// Application-wide settings (non-rule).
 struct AppSettings {
-    QString discordAppId;
+    QString discordAppId{kDefaultDiscordAppId};
     bool    privacyMode{false};
     bool    startWithWindows{false};
     quint16 contextServerPort{47831};
@@ -75,6 +80,7 @@ public:
 
     /// Test seam: override the resolved config path before load()/save().
     void setConfigPathForTest(const QString& path) { m_configPath = path; }
+    void setSeedPathForTest(const QString& path)   { m_seedPath = path; }
 
 signals:
     void configLoaded();
@@ -95,6 +101,7 @@ private:
     PoeConfig               m_poeConfig;
     QMap<QString, QString> m_assetKeys;
     QString     m_configPath;
+    QString     m_seedPath;   ///< <exe dir>/config/omnipresence.json, copied on first run
 };
 
 } // namespace OmniPresence
