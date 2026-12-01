@@ -146,6 +146,9 @@ bool RuleEngine::isSystemNoise(const QString& processName) {
         QStringLiteral("wixstdba.exe"),
         QStringLiteral("update.exe"),
         QStringLiteral("loader.exe"),
+        // PowerToys Mouse Without Borders: its helper takes focus briefly when
+        // the cursor crosses to or from another PC.
+        QStringLiteral("powertoys.mousewithoutbordershelper.exe"),
     };
     const QString p = processName.toLower();
     if (kNoise.contains(p)) return true;
