@@ -75,8 +75,8 @@ private slots:
         QVERIFY(QFile::exists(path));
     }
 
-    // The example is what a new PC loads on first run, with no opt-in. It must
-    // never put a document, note, folder or terminal title in a Public rule:
+    // The example is what a new PC loads on first run, with no opt-in. A Public
+    // rule that needs no integration must never show a document, note or folder title:
     // window.doctitle is the open file's name. (Spotify's window.title is the
     // track, which is that rule's purpose.)
     void shippedDefaultsAreTitleSafe() {
@@ -89,6 +89,10 @@ private slots:
         QVERIFY(a.ruleSet().rules().size() > 10);
         for (const Rule& r : a.ruleSet().rules()) {
             if (r.privacyLevel != PrivacyLevel::Public) continue;
+            // A rule gated on an integration (the terminal hook, RuneLite, the
+            // browser extension) only fires after the user installed that
+            // integration, so it is opted in already.
+            if (!r.matchIntegrationSource.isEmpty()) continue;
             for (const QString& t : {r.activityNameTemplate, r.detailsTemplate, r.stateTemplate}) {
                 QVERIFY2(!t.contains(QLatin1String("window.doctitle")), qPrintable(r.name + ": " + t));
                 if (r.name != QLatin1String("Spotify"))

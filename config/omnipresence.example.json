@@ -55,7 +55,7 @@
       "matchBrowserCategory": "",
       "matchIntegrationSource": "terminal",
       "activityType": "Playing",
-      "activityNameTemplate": "Terminal",
+      "activityNameTemplate": "Code – {{terminal.repo or terminal.cwd or window.title}}",
       "detailsTemplate": "Working on {{terminal.repo or vscode.workspace}}",
       "stateTemplate": "{{terminal.command_summary or vscode.current_task}}",
       "largeImageKey": "https://raw.githubusercontent.com/jonathanavis96/OmniPresence/main/assets/icons/terminal.png",
