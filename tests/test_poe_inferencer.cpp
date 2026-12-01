@@ -153,12 +153,27 @@ private slots:
         // so the privacy short-circuit must fire before pattern matching does.
         inf.processLine(QStringLiteral(
             "2026/08/11 18:51:13 4 aaa [INFO Client 1] @From Sneaky: You have entered Trolled Zone."));
+        // Local, global (#), trade ($), party (%) and guild (&) chat carry no
+        // @ marker at all, only a sender before the colon. Each of these used
+        // to match the unanchored ": You have entered" / ": X has been slain".
+        for (const char* sender : {"Sneaky", "#Sneaky", "$Sneaky", "%Sneaky", "&<Guild> Sneaky"}) {
+            inf.processLine(QStringLiteral("2026/08/11 18:51:14 5 aaa [INFO Client 1] %1: You have entered Trolled Zone.")
+                                .arg(QLatin1String(sender)));
+            inf.processLine(QStringLiteral("2026/08/11 18:51:15 6 aaa [INFO Client 1] %1: Mallory (Witch) is now level 99")
+                                .arg(QLatin1String(sender)));
+            inf.processLine(QStringLiteral("2026/08/11 18:51:16 7 aaa [INFO Client 1] %1: Mallory has been slain.")
+                                .arg(QLatin1String(sender)));
+            inf.processLine(QStringLiteral("2026/08/11 18:51:17 8 aaa [INFO Client 1] %1: [WINDOW] Lost focus")
+                                .arg(QLatin1String(sender)));
+        }
 
         const PoeContext after = inf.context();
         QCOMPARE(after.zone,          before.zone);
         QCOMPARE(after.zoneCategory,  before.zoneCategory);
         QCOMPARE(after.character,     before.character);
         QCOMPARE(after.deaths,        before.deaths);
+        QCOMPARE(after.level,         before.level);
+        QCOMPARE(after.focused,       before.focused);
     }
 
     void focusAndAfkTogglesUpdateContext() {

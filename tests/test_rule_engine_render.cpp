@@ -64,6 +64,16 @@ static Rule terminalRule() {
 class TestRuleEngineRender : public QObject {
     Q_OBJECT
 private slots:
+    void systemNoiseIsSuppressedButRealAppsAreNot() {
+        for (const char* exe : {"WerFault.exe", "ApplicationFrameHost.exe", "StartMenuExperienceHost.exe",
+                                "OpenWith.exe", "setup.exe", "wixstdba.exe", "Update.exe",
+                                "Awakened-PoE-Trade-Setup-3.29.103.exe", "SteamSetup.exe"})
+            QVERIFY2(RuleEngine::isSystemNoise(QString::fromLatin1(exe)), exe);
+        for (const char* exe : {"Code.exe", "chrome.exe", "explorer.exe", "Awakened PoE Trade.exe",
+                                "PathOfExile.exe", "RuneLite.exe", "Discord.exe", ""})
+            QVERIFY2(!RuleEngine::isSystemNoise(QString::fromLatin1(exe)), exe);
+    }
+
     void combinedMainLineAndNameDisplay() {
         RuleSet rules;
         rules.addRule(runeLightRule());

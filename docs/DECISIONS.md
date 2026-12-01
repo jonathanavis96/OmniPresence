@@ -97,7 +97,7 @@
 
 ## ADR-006 — Config Format: Human-Readable JSON
 
-**Decision:** Store configuration as JSON at `%APPDATA%\OmniPresence\config.json` (installed) or `config/omnipresence.json` (dev).
+**Decision:** Store configuration as JSON at `%APPDATA%\OmniPresence\OmniPresence\config.json` (installed; Qt's AppDataLocation is organisation + application, both "OmniPresence") or `config/omnipresence.json` (dev).
 
 **Rationale:**
 - Human-readable: users can inspect and hand-edit rules without a GUI.

@@ -178,7 +178,11 @@ add_custom_command(TARGET omnipresence POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_SOURCE_DIR}/config/poe-zones.json"
         "$<TARGET_FILE_DIR:omnipresence>/config/poe-zones.json"
-    COMMENT "Copying config/poe-zones.json next to omnipresence.exe")
+    # Default config: ConfigStore copies it to %APPDATA% on a PC's first run.
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/config/omnipresence.example.json"
+        "$<TARGET_FILE_DIR:omnipresence>/config/omnipresence.json"
+    COMMENT "Copying config/poe-zones.json and the default config next to omnipresence.exe")
 
 # ── Compiler warnings ─────────────────────────────────────────────────────────
 if(MSVC)

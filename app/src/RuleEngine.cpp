@@ -12,6 +12,7 @@
 #include "RuleEngine.h"
 #include "TemplateEngine.h"
 #include <QHash>
+#include <QSet>
 #include <QDateTime>
 #include <QRegularExpression>
 #include <QDebug>
@@ -129,6 +130,28 @@ PresencePayload RuleEngine::genericPresence(const WindowInfo& window) {
     p.isPrivateFallback = false;
     p.matchedRuleName   = QStringLiteral("(no rule — generic app)");
     return p;
+}
+
+bool RuleEngine::isSystemNoise(const QString& processName) {
+    static const QSet<QString> kNoise = {
+        QStringLiteral("applicationframehost.exe"),
+        QStringLiteral("startmenuexperiencehost.exe"),
+        QStringLiteral("shellexperiencehost.exe"),
+        QStringLiteral("shellhost.exe"),
+        QStringLiteral("pickerhost.exe"),
+        QStringLiteral("credentialuibroker.exe"),
+        QStringLiteral("openwith.exe"),
+        QStringLiteral("werfault.exe"),
+        QStringLiteral("setup.exe"),
+        QStringLiteral("wixstdba.exe"),
+        QStringLiteral("update.exe"),
+        QStringLiteral("loader.exe"),
+    };
+    const QString p = processName.toLower();
+    if (kNoise.contains(p)) return true;
+    // Versioned installers: "Awakened-PoE-Trade-Setup-3.29.103.exe", "FooSetup.exe".
+    static const QRegularExpression kInstaller(QStringLiteral("[-_ ]?setup[-_ .\\d]*\\.exe$"));
+    return kInstaller.match(p).hasMatch();
 }
 
 // ── evaluate ──────────────────────────────────────────────────────────────────

@@ -10,6 +10,7 @@
 #include <QStandardPaths>
 #include <QDebug>
 #include <QUuid>
+#include <QCoreApplication>
 #include <algorithm>
 
 namespace OmniPresence {
@@ -47,6 +48,11 @@ static AppSettings settingsFromJson(const QJsonObject& obj) {
     AppSettings s;
     s.discordAppId       = readId(obj, QStringLiteral("discordApplicationId"),
                                        QStringLiteral("discordAppId"));
+    // Missing, empty or the example's "YOUR_DISCORD_APP_ID_HERE" placeholder:
+    // use OmniPresence's own app so Connect works with no hand-editing.
+    bool numeric = false;
+    if (s.discordAppId.toULongLong(&numeric) == 0 || !numeric)
+        s.discordAppId = kDefaultDiscordAppId;
     s.privacyMode        = obj[QStringLiteral("privacyMode")].toBool(false);
     s.startWithWindows   = obj[QStringLiteral("startWithWindows")].toBool(false);
     s.contextServerPort  = static_cast<quint16>(
@@ -222,11 +228,15 @@ static PoeConfig poeConfigFromJson(const QJsonObject& obj) {
 ConfigStore::ConfigStore(QObject* parent)
     : QObject(parent)
     , m_configPath(resolveConfigPath())
+    , m_seedPath(QCoreApplication::instance()
+                     ? QDir(QCoreApplication::applicationDirPath())
+                           .filePath(QStringLiteral("config/omnipresence.json"))
+                     : QString())
 {}
 
 QString ConfigStore::resolveConfigPath() {
 #ifdef _WIN32
-    // %APPDATA%\OmniPresence\config.json
+    // %APPDATA%\OmniPresence\OmniPresence\config.json (organisation + application name)
     const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return QDir(appData).filePath(QStringLiteral("config.json"));
 #else
@@ -242,6 +252,21 @@ QString ConfigStore::configFilePath() const {
 bool ConfigStore::load() {
     QFile file(m_configPath);
     if (!file.exists()) {
+        // First run on this PC: start from the default config shipped next to
+        // the exe (rules, idle, assets, app ID) and write it out, so a new
+        // machine works after one click instead of needing a hand-copied file.
+        if (!m_seedPath.isEmpty() && QFile::exists(m_seedPath)) {
+            QFile seed(m_seedPath);
+            if (seed.open(QIODevice::ReadOnly) && parseJson(seed.readAll())) {
+                qDebug() << "[ConfigStore] First run — seeded" << m_configPath
+                         << "from" << m_seedPath;
+                save();
+                emit configLoaded();
+                return true;
+            }
+            qWarning() << "[ConfigStore] Could not use seed config" << m_seedPath
+                       << "— using built-in defaults.";
+        }
         qDebug() << "[ConfigStore] Config not found at" << m_configPath << "— using defaults.";
         // No JSON to parse, but IdleConfig's own struct default has
         // enabled=false (so a bare-evaluate() caller that forgets to load
